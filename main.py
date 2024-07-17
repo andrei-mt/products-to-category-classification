@@ -55,6 +55,7 @@ products = fetchProduct()
 for product in products:
     entity_id, name, image_url_key, description = product
     image_url = f'{config.image_path}{image_url_key}'
+    print(image_url)
     main_category, sub_category = models.categorize_product(name, description, image_url)
     print(entity_id, main_category, sub_category)
 

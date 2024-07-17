@@ -8,7 +8,17 @@ import data.categories as cats
 # Define categories and sub-categories (same as before)
 categories = cats.categories
 # Flatten categories for initial classification
-flat_categories = list(categories.keys())
+#flat_categories = list(categories.keys())
+
+def flatCategories():
+    flattened_categories = []
+    for category, subcategories in categories.items():
+        flattened_categories.append(category)
+        for subcategory in subcategories:
+            flattened_categories.append( subcategory)
+    return flattened_categories
+
+flat_categories = flatCategories()
 
 # Initialize the zero-shot classification pipeline for text
 text_classifier = pipeline("zero-shot-classification", model="facebook/bart-large-mnli", device="cuda")
@@ -30,6 +40,19 @@ def classify_image(image_url):
         print(f"Error processing image: {e} {image_url}")
         return None
 
+def searchCategory(image_category, flat_categories, text_category, text_confidence = 0):
+    for category in image_category:
+        if category in flat_categories:
+            if category == text_category:
+                main_category = image_category
+                break
+            else:
+                # If different, choose the one with higher confidence
+                main_category = text_category if text_confidence > 0.6 else image_category
+        else:
+            main_category = text_category
+    return main_category        
+
 def categorize_product(name, description, image_url = ""):
     # Combine name and description
     text = f"{name}. {description}"
@@ -40,22 +63,20 @@ def categorize_product(name, description, image_url = ""):
     text_confidence = text_result['scores'][0]
     
     # Perform image-based classification
-    image_category = classify_image(image_url) if image_url else []
+    image_category = classify_image(image_url) if image_url else ''
 
-    # Combine text and image classifications
-    if image_category in flat_categories:
-        if image_category == text_category:
-            main_category = image_category
-        else:
-            # If different, choose the one with higher confidence
-            main_category = text_category if text_confidence > 0.6 else image_category
-    else:
-        main_category = text_category
-    
+    image_category = image_category.split(",")
+
+    main_category = searchCategory(image_category, flat_categories, text_category, text_confidence),
+
+    return main_category,text_confidence
+
     # Classify sub-category if applicable
     if categories[main_category]:
         sub_result = text_classifier(text, categories[main_category])
         sub_category = sub_result['labels'][0]
+        sub_category = searchCategory(image_category, categories[main_category], sub_category, text_confidence)
+
         return main_category, sub_category
     else:
         return main_category, None
