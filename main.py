@@ -1,3 +1,4 @@
+import csv
 import mysql.connector
 import data.config as config
 import models
@@ -11,13 +12,13 @@ entity_type_id = cursor.fetchone()[0]
 
 attribute_sql = 'SELECT attribute_id FROM eav_attribute WHERE attribute_code = %s AND entity_type_id = %s'
 cursor.execute(attribute_sql, ("name", entity_type_id))
-attribute_name_sql = cursor.fetchone()[0];
+attribute_name_sql = cursor.fetchone()[0]
 
-cursor.execute(attribute_sql, ("description", entity_type_id));
-attribute_description_id = cursor.fetchone()[0];
+cursor.execute(attribute_sql, ("description", entity_type_id))
+attribute_description_id = cursor.fetchone()[0]
 
-cursor.execute(attribute_sql, ("image", entity_type_id));
-attribute_image_id = cursor.fetchone()[0];
+cursor.execute(attribute_sql, ("image", entity_type_id))
+attribute_image_id = cursor.fetchone()[0]
 
 def fetchProduct(lastId = 1000000):
     cursor.execute("SELECT e.entity_id, name_table.value as name, image_table.value as image, text_table.value as decription  \
@@ -26,7 +27,7 @@ def fetchProduct(lastId = 1000000):
                LEFT JOIN(catalog_product_entity_varchar as image_table) ON (e.entity_id = image_table.entity_id AND image_table.store_id = 0 AND image_table.attribute_id = %s) \
                LEFT JOIN(catalog_product_entity_text    as text_table)  ON (e.entity_id = text_table.entity_id  AND text_table.store_id  = 0 AND text_table.attribute_id = %s) \
                WHERE e.entity_id < %s ORDER BY e.entity_id DESC \
-               LIMIT 2", (attribute_name_sql, attribute_image_id, attribute_description_id, lastId))
+               LIMIT 3", (attribute_name_sql, attribute_image_id, attribute_description_id, lastId))
     return cursor.fetchall()
 
 def processProduct_OLD():
@@ -46,18 +47,23 @@ def processProduct_OLD():
         """
         cursor.execute(sub_category_query, (entity_id, sub_category, sub_category))
 
-        
 # Fetch products from the database
 
 products = fetchProduct()
 
-# Categorize products and update the database
-for product in products:
-    entity_id, name, image_url_key, description = product
-    image_url = f'{config.image_path}{image_url_key}'
-    print(image_url)
-    main_category, sub_category = models.categorize_product(name, description, image_url)
-    print(entity_id, main_category, sub_category)
+with open('output.csv', mode='w', newline='') as file:
+    writer = csv.writer(file)
+    header = ["Image URL", "Entity ID", "Main Category", "Sub Category"]
+    writer.writerow(header)
+        
+    # Categorize products and update the database
+    for product in products:
+        entity_id, name, image_url_key, description = product
+        image_url = f'{config.image_path}{image_url_key}'
+        main_category = models.categorize_product(name, description, image_url)
+        #print(image_url,entity_id, main_category, sub_category)
+        writer.writerow([image_url, entity_id, main_category])
+
 
 db.commit()
 cursor.close()

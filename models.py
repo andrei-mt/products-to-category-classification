@@ -4,6 +4,7 @@ import requests
 import torch
 
 import data.categories as cats
+import data.magentoCategories as mcategories
 
 # Define categories and sub-categories (same as before)
 categories = cats.categories
@@ -16,6 +17,10 @@ def flatCategories():
         flattened_categories.append(category)
         for subcategory in subcategories:
             flattened_categories.append( subcategory)
+
+    for id, name in mcategories.categories:
+        flattened_categories.append( name )
+
     return flattened_categories
 
 flat_categories = flatCategories()
