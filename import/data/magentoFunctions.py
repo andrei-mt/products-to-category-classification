@@ -1,5 +1,5 @@
 import mysql.connector
-import data.config as config
+from . import config
 
 # Connect to your Magento 2 database
 db = mysql.connector.connect(**config.db_options)
@@ -18,7 +18,9 @@ def fetchCategores():
     name_id = getAttributeId('name', getTypeId('catalog_category'));
     cursor.execute("SELECT e.entity_id as id, name_table.value as name\
                FROM catalog_category_entity as e \
-               LEFT JOIN(catalog_category_entity_varchar as name_table)  ON (e.entity_id = name_table.entity_id  AND name_table.store_id  = 0 AND name_table.attribute_id = %s) \
+               LEFT JOIN(catalog_category_entity_varchar as name_table) \
+                    ON (e.entity_id = name_table.entity_id  AND name_table.store_id  = 0 AND name_table.attribute_id = %s) \
+               WHERE entity_id < %s \
                ORDER BY e.entity_id DESC \
-               ", (name_id, ))
+               ", (name_id, config.max_category_id))
     return cursor.fetchall()

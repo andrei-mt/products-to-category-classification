@@ -1,7 +1,7 @@
 import csv
 import mysql.connector
-import data.config as config
-import models
+from .data import config
+from . import models
 
 # Connect to your Magento 2 database
 db = mysql.connector.connect(**config.db_options)
@@ -26,8 +26,8 @@ def fetchProduct(lastId = 1000000):
                LEFT JOIN(catalog_product_entity_varchar as name_table)  ON (e.entity_id = name_table.entity_id  AND name_table.store_id  = 0 AND name_table.attribute_id = %s) \
                LEFT JOIN(catalog_product_entity_varchar as image_table) ON (e.entity_id = image_table.entity_id AND image_table.store_id = 0 AND image_table.attribute_id = %s) \
                LEFT JOIN(catalog_product_entity_text    as text_table)  ON (e.entity_id = text_table.entity_id  AND text_table.store_id  = 0 AND text_table.attribute_id = %s) \
-               WHERE e.entity_id < %s ORDER BY e.entity_id DESC \
-               LIMIT 3", (attribute_name_sql, attribute_image_id, attribute_description_id, lastId))
+               WHERE e.entity_id < %s AND type_id = 'configurable' ORDER BY e.entity_id DESC \
+               LIMIT 30", (attribute_name_sql, attribute_image_id, attribute_description_id, lastId))
     return cursor.fetchall()
 
 def processProduct_OLD():
@@ -59,7 +59,7 @@ with open('output.csv', mode='w', newline='') as file:
     # Categorize products and update the database
     for product in products:
         entity_id, name, image_url_key, description = product
-        image_url = f'{config.image_path}{image_url_key}'
+        image_url = models.getImageUrl(image_url_key)
         main_category = models.categorize_product(name, description, image_url)
         #print(image_url,entity_id, main_category, sub_category)
         writer.writerow([image_url, entity_id, main_category])
