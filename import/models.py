@@ -2,14 +2,19 @@ from transformers import pipeline, AutoFeatureExtractor, AutoModelForImageClassi
 from PIL import Image
 import requests
 import torch
+torch.cuda.empty_cache()
 
-import data.categories as cats
-import data.magentoCategories as mcategories
+from .data import config
+from .data import categories as cats
+from .data import magentoFunctions as mfunctions
 
 # Define categories and sub-categories (same as before)
 categories = cats.categories
 # Flatten categories for initial classification
 #flat_categories = list(categories.keys())
+
+def getImageUrl(url_key):
+    return url_key if url_key.startswith('http') else f'{config.image_path}{url_key}'
 
 def flatCategories():
     flattened_categories = []
@@ -18,8 +23,9 @@ def flatCategories():
         for subcategory in subcategories:
             flattened_categories.append( subcategory)
 
-    for id, name in mcategories.categories:
-        flattened_categories.append( name )
+    for id, name in mfunctions.fetchCategores():
+        if (name is not None and name not in flattened_categories):
+            flattened_categories.append( name )
 
     return flattened_categories
 
@@ -70,10 +76,9 @@ def categorize_product(name, description, image_url = ""):
     # Perform image-based classification
     image_category = classify_image(image_url) if image_url else ''
 
-    image_category = image_category.split(",")
-
-    main_category = searchCategory(image_category, flat_categories, text_category, text_confidence),
-
+    image_category = image_category.split(",") if image_category else [None]
+    main_category =  searchCategory(image_category, flat_categories, text_category, text_confidence)
+    
     return main_category,text_confidence
 
     # Classify sub-category if applicable
