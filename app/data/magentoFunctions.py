@@ -16,11 +16,18 @@ def getAttributeId(attributeCode, typeId):
 
 def fetchCategores():
     name_id = getAttributeId('name', getTypeId('catalog_category'));
+    is_active = getAttributeId('is_active', getTypeId('catalog_category'));
+
     cursor.execute("SELECT e.entity_id as id, name_table.value as name\
                FROM catalog_category_entity as e \
                LEFT JOIN(catalog_category_entity_varchar as name_table) \
                     ON (e.entity_id = name_table.entity_id  AND name_table.store_id  = 0 AND name_table.attribute_id = %s) \
-               WHERE entity_id < %s \
+               LEFT JOIN(catalog_category_entity_int as active_table) \
+                    ON (e.entity_id = active_table.entity_id  AND active_table.store_id  = 0 AND active_table.attribute_id = %s) \
+               WHERE e.path LIKE %s AND active_table.value = 1 \
                ORDER BY e.entity_id DESC \
-               ", (name_id, config.max_category_id))
+               ", (name_id, is_active, config.category_root_path))
     return cursor.fetchall()
+
+if __name__ == "__main__":
+    print(fetchCategores())
