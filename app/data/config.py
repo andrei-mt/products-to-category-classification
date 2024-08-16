@@ -1,5 +1,5 @@
 db_options = {
-   "host": "172.22.0.7",
+   "host": "172.22.0.6",
     "user": "magento",
     "password": "magento",
     "database": "magento"
@@ -8,4 +8,5 @@ db_options = {
 domain = 'https://beta.waterbottles.com'
 media = '/media/catalog/product'
 image_path = f'{domain}{media}'
-max_category_id = 1000
+category_root_path = '1/3/619/%'
+lastProductId = 35691
